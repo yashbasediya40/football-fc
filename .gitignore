@@ -1,0 +1,5 @@
+# build output (made by build.py)
+dist/
+# local safety copies
+backups/
+__pycache__/

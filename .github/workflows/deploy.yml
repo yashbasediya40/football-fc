@@ -1,0 +1,43 @@
+# Builds the static Football FC site from ESPN's feed and publishes it on GitHub Pages.
+# Runs on every push, every 30 minutes, and on demand (Actions tab > "Build and publish" > Run workflow).
+# One-time setup: repository Settings > Pages > Source: "GitHub Actions". See DEPLOY.md.
+name: Build and publish
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "*/30 * * * *"   # GitHub may delay scheduled runs by a few minutes at busy times
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: pages
+        uses: actions/configure-pages@v5   # tells us the site address (custom domain or username.github.io/repo)
+      - name: Build pages
+        run: python3 build.py --site-url "${{ steps.pages.outputs.base_url }}" --out dist
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
